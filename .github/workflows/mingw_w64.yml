@@ -25,7 +25,13 @@ jobs:
       ${{ 
         !contains(github.event.head_commit.message, '[ci skip]') &&
         !contains(github.event.head_commit.message, '[skip ci]') &&
-        (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full'))
+        (
+          github.event_name != 'pull_request' ||
+          (
+            contains(github.event.pull_request.labels.*.name, 'ci:full') &&
+            (github.event.action != 'labeled' || github.event.label.name == 'ci:full')
+          )
+        )
       }}
     steps:
       - name: Checkout

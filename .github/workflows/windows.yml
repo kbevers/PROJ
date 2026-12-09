@@ -21,28 +21,46 @@ jobs:
 
   MSVC:
     runs-on: windows-latest
-    if: "!contains(github.event.head_commit.message, '[ci skip]') && !contains(github.event.head_commit.message, '[skip ci]')"
+    if: >-
+      ${{
+        !contains(github.event.head_commit.message, '[ci skip]') &&
+        !contains(github.event.head_commit.message, '[skip ci]') &&
+        (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'ci:full')
+      }}
 
     strategy:
         fail-fast: false
         matrix:
-            BUILD_SHARED_LIBS: >-
+            include: >-
                 ${{
                   (
                     github.event_name != 'pull_request' ||
-                    contains(github.event.pull_request.labels.*.name, 'ci:full')
+                    (
+                      contains(github.event.pull_request.labels.*.name, 'ci:full') &&
+                      github.event.action != 'labeled'
+                    )
                   )
-                  && fromJSON('["ON","OFF"]')
-                  || fromJSON('["ON"]')
-                }}
-            BUILD_TYPE: >-
-                ${{
-                  (
-                    github.event_name != 'pull_request' ||
-                    contains(github.event.pull_request.labels.*.name, 'ci:full')
+                  && fromJSON('[
+                    {"BUILD_SHARED_LIBS":"ON","BUILD_TYPE":"Release"},
+                    {"BUILD_SHARED_LIBS":"ON","BUILD_TYPE":"Debug"},
+                    {"BUILD_SHARED_LIBS":"OFF","BUILD_TYPE":"Release"},
+                    {"BUILD_SHARED_LIBS":"OFF","BUILD_TYPE":"Debug"}
+                  ]')
+                  || (
+                    (
+                      github.event_name == 'pull_request' &&
+                      github.event.action == 'labeled' &&
+                      github.event.label.name == 'ci:full'
+                    )
+                    && fromJSON('[
+                      {"BUILD_SHARED_LIBS":"ON","BUILD_TYPE":"Debug"},
+                      {"BUILD_SHARED_LIBS":"OFF","BUILD_TYPE":"Release"},
+                      {"BUILD_SHARED_LIBS":"OFF","BUILD_TYPE":"Debug"}
+                    ]')
+                    || fromJSON('[
+                      {"BUILD_SHARED_LIBS":"ON","BUILD_TYPE":"Release"}
+                    ]')
                   )
-                  && fromJSON('["Release","Debug"]')
-                  || fromJSON('["Release"]')
                 }}
 
     env:
@@ -139,7 +157,12 @@ jobs:
 
   MSYS2:
     runs-on: windows-latest
-    if: "!contains(github.event.head_commit.message, '[ci skip]') && !contains(github.event.head_commit.message, '[skip ci]')"
+    if: >-
+      ${{
+        !contains(github.event.head_commit.message, '[ci skip]') &&
+        !contains(github.event.head_commit.message, '[skip ci]') &&
+        (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'ci:full')
+      }}
 
     defaults:
       run:
@@ -152,10 +175,21 @@ jobs:
                 ${{
                   (
                     github.event_name != 'pull_request' ||
-                    contains(github.event.pull_request.labels.*.name, 'ci:full')
+                    (
+                      contains(github.event.pull_request.labels.*.name, 'ci:full') &&
+                      github.event.action != 'labeled'
+                    )
                   )
                   && fromJSON('["ON","OFF"]')
-                  || fromJSON('["ON"]')
+                  || (
+                    (
+                      github.event_name == 'pull_request' &&
+                      github.event.action == 'labeled' &&
+                      github.event.label.name == 'ci:full'
+                    )
+                    && fromJSON('["OFF"]')
+                    || fromJSON('["ON"]')
+                  )
                 }}
 
     env:

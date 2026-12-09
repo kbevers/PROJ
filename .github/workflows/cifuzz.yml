@@ -20,7 +20,10 @@ jobs:
     if: >-
       ${{
         github.event_name != 'pull_request' ||
-        contains(github.event.pull_request.labels.*.name, 'ci:full')
+        (
+          contains(github.event.pull_request.labels.*.name, 'ci:full') &&
+          (github.event.action != 'labeled' || github.event.label.name == 'ci:full')
+        )
       }}
     steps:
     - name: Build Fuzzers
